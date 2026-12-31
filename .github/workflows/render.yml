@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   COMPOSITION: TestClip
   TOTAL_FRAMES: 300

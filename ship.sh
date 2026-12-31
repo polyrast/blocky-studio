@@ -27,5 +27,14 @@ else
 fi
 
 git branch -M "$BRANCH"
-git push -u origin "$BRANCH"
+
+# GitHub rejects the plain username with some gh tokens; x-access-token works for HTTPS pushes.
+if command -v gh >/dev/null 2>&1 && gh auth token >/dev/null 2>&1; then
+  git -c credential.helper= \
+      -c credential.helper='!f() { echo username=x-access-token; echo "password=$(gh auth token)"; }; f' \
+      push -u origin "$BRANCH"
+else
+  git push -u origin "$BRANCH"
+fi
+
 echo "Pushed to origin/$BRANCH. The 4x render workflow starts on GitHub Actions."
