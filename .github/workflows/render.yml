@@ -48,9 +48,10 @@ jobs:
 
       - name: Render chunk ${{ matrix.chunk }}
         run: |
+          # Software WebGL on Ubuntu needs more than the default 30 s for the first frame.
           npx remotion render src/index.ts "$COMPOSITION" "out/chunk-${{ matrix.chunk }}.mp4" \
             --frames="${{ steps.range.outputs.start }}-${{ steps.range.outputs.end }}" \
-            --codec=h264 --concurrency=2 --overwrite
+            --codec=h264 --concurrency=2 --timeout=300000 --overwrite
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4
