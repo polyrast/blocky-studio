@@ -1,0 +1,96 @@
+name: Render Test Clip (4x parallel)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSITION: TestClip
+  TOTAL_FRAMES: 300
+  CHUNK_COUNT: 4
+
+jobs:
+  render-chunk:
+    name: Render chunk ${{ matrix.chunk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compute frame range
+        id: range
+        run: |
+          PER=$((TOTAL_FRAMES / CHUNK_COUNT))
+          START=$(( ${{ matrix.chunk }} * PER ))
+          END=$(( START + PER - 1 ))
+          echo "start=$START" >> "$GITHUB_OUTPUT"
+          echo "end=$END" >> "$GITHUB_OUTPUT"
+          echo "Chunk ${{ matrix.chunk }}: frames $START-$END"
+
+      - name: Render chunk ${{ matrix.chunk }}
+        run: |
+          npx remotion render src/index.ts "$COMPOSITION" "out/chunk-${{ matrix.chunk }}.mp4" \
+            --frames="${{ steps.range.outputs.start }}-${{ steps.range.outputs.end }}" \
+            --codec=h264 --concurrency=2 --overwrite
+
+      - name: Upload chunk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: out/chunk-${{ matrix.chunk }}.mp4
+          if-no-files-found: error
+
+  merge:
+    name: Merge chunks into out/final.mp4
+    needs: render-chunk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download chunk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: chunks
+          merge-multiple: true
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Concat chunks
+        run: |
+          mkdir -p out
+          : > list.txt
+          for i in $(seq 0 $((CHUNK_COUNT - 1))); do
+            echo "file 'chunks/chunk-${i}.mp4'" >> list.txt
+          done
+          cat list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy -movflags +faststart out/final.mp4
+
+      - name: Verify final video
+        run: |
+          ffprobe -v error -select_streams v:0 -count_frames \
+            -show_entries stream=width,height,r_frame_rate,nb_read_frames \
+            -of default=nw=1 out/final.mp4
+
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: out/final.mp4
+          if-no-files-found: error
