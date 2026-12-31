@@ -16,6 +16,7 @@ import { buildCrowd } from "../avatar/crowd";
 import { vfx } from "../vfx";
 import { hash01 } from "../core/rng";
 import type { Mouth } from "../avatar/faces";
+import { makeLevelTag } from "../avatar/levelTag";
 
 const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5 }; // studs covered by one loop of the clip
 const TALK: Mouth[] = ["bigD", "smallD", "o", "smallD"];                 // mouth shapes cycled while a word is spoken, 3 frames each
@@ -40,7 +41,11 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     const av = new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
     av.root.position.set(a.pos[0], 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
+    av.root.scale.setScalar(a.scale ?? 1);
     scene.add(av.root);
+    // floating 3D level tag: a camera-facing billboard sprite kept in the scene (never parented to a turning body)
+    const tag = a.tag ? makeLevelTag(a.tag, a.tagColor ?? "#ffd75e") : null;
+    if (tag) scene.add(tag);
     if (a.prop === "spear") {
       // a pole standing on the ground beside the hand, with a small square flag (the arm stays down in the reference)
       const hand = av.handAnchor("R"), g = new THREE.Group();
@@ -73,7 +78,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       }
       return [x, z, dist, a.yaw !== undefined ? THREE.MathUtils.degToRad(a.yaw) : head];
     };
-    return { av, a, at, blob, path };
+    return { av, a, at, blob, path, tag };
   });
   const seed = index * 7919 + 13;
   const fx = (spec.vfx ?? []).map((v, k) => {
@@ -88,9 +93,10 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     return built;
   });
   const update = (local: number) => {
-    actors.forEach(({ av, a, at, blob, path }, ai) => {
+    actors.forEach(({ av, a, at, blob, path, tag }, ai) => {
       const [x, z, dist, heading] = at(local);
       av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
+      blob.scale.setScalar(a.scale ?? 1);
       const pose: Pose = {};
       for (const c of [...(a.clips ?? [])].sort((p, q) => p.at - q.at)) if (local >= c.at) {
         // a walker's steps follow the ground: the loop advances with the distance covered, not with time
@@ -105,8 +111,19 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       const blink = a.blink !== false && ((k + off) % period) < 3;
       av.setPose(pose);
       av.setExpression(a.faces?.length ? evalStep(a.faces, k) : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
+      if (tag) {
+        const sc = a.scale ?? 1;
+        tag.position.set(x, (5.98 + (pose.rootY ?? 0)) * sc, z);
+      }
     });
     evalCamera(camera, spec.camera, local, seed);
+    // keep tags a constant on-screen size at any camera distance, and never larger than ~1/3 of the frame width
+    for (const { tag } of actors) {
+      if (!tag) continue;
+      const dist = camera.position.distanceTo(tag.position);
+      const h = Math.min(2.6, Math.max(0.55, dist * 0.064));
+      tag.scale.set(h * 2.28, h, 1);
+    }
     for (const c of crowds) c.update(local);
     for (const v of fx) {
       if (v.follow >= 0 && actors[v.follow]) {

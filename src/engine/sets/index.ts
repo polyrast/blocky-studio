@@ -11,6 +11,7 @@ import { buildCourtyard, FIRE_COURTYARD, WATER_COURTYARD, type CourtyardParams }
 import { buildVolcano, VOLCANO_DEFAULTS, type VolcanoParams } from "./volcano";
 import { buildKitchen, KITCHEN_DEFAULTS, type KitchenParams } from "./kitchen";
 import { buildNightField, NIGHT_FIELD_DEFAULTS, type NightFieldParams } from "./nightField";
+import { buildTownBakery, buildBedroom, buildSewerCave, buildColosseum, buildGymHall, buildLockerHall, buildRoofTop } from "./storySets";
 
 /** a set may return effects it placed itself (e.g. flames on its fire bowls); the shot updates them every frame */
 export type SetBuilder = (scene: THREE.Scene, params: Record<string, unknown>, seed: number) => void | Vfx[];
@@ -44,6 +45,13 @@ sets.add("kitchen", (scene, p) => {
   const q = p as Partial<KitchenParams>;
   buildKitchen(scene, { ...KITCHEN_DEFAULTS, ...q, window: { ...KITCHEN_DEFAULTS.window, ...q.window }, table: q.table === null ? null : { ...KITCHEN_DEFAULTS.table!, ...q.table } });
 });
+sets.add("townBakery", (scene, p, seed) => buildTownBakery(scene, p, seed));
+sets.add("bedroom", (scene, p, seed) => buildBedroom(scene, p, seed));
+sets.add("sewerCave", (scene, p, seed) => buildSewerCave(scene, p, seed));
+sets.add("colosseum", (scene, p, seed) => buildColosseum(scene, p, seed));
+sets.add("gymHall", (scene, p, seed) => buildGymHall(scene, p, seed));
+sets.add("lockerHall", (scene, p, seed) => buildLockerHall(scene, p, seed));
+sets.add("roofTop", (scene, p, seed) => buildRoofTop(scene, p, seed));
 sets.add("fireCourtyard", (scene, p, seed) => buildCourtyard(scene, { ...FIRE_COURTYARD, ...(p as Partial<CourtyardParams>) }, seed));
 sets.add("waterCourtyard", (scene, p, seed) => buildCourtyard(scene, { ...WATER_COURTYARD, ...(p as Partial<CourtyardParams>) }, seed));
 sets.add("volcano", (scene, p, seed) => {

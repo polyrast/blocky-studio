@@ -32,6 +32,11 @@ export const actorSpec = z.object({
   /** item carried in the right hand */
   prop: z.enum(["spear"]).optional(),
   propColor: z.string().optional(),
+  /** floating 3D level tag above the head, always facing the camera */
+  tag: z.string().optional(),
+  tagColor: z.string().optional(),
+  /** overall size multiplier (default 1) */
+  scale: z.number().positive().optional(),
 }).strict();
 
 export const shotSpec = z.object({
