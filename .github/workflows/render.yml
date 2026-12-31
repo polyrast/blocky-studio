@@ -1,4 +1,4 @@
-name: Render Negative One (4x parallel)
+name: Render Negative One (8x parallel)
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 env:
   COMPOSITION: NegativeOne
   TOTAL_FRAMES: 4280
-  CHUNK_COUNT: 4
+  CHUNK_COUNT: 8
 
 jobs:
   render-chunk:
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
 
@@ -39,9 +39,8 @@ jobs:
       - name: Compute frame range
         id: range
         run: |
-          PER=$((TOTAL_FRAMES / CHUNK_COUNT))
-          START=$(( ${{ matrix.chunk }} * PER ))
-          END=$(( START + PER - 1 ))
+          START=$(( TOTAL_FRAMES * ${{ matrix.chunk }} / CHUNK_COUNT ))
+          END=$(( TOTAL_FRAMES * (${{ matrix.chunk }} + 1) / CHUNK_COUNT - 1 ))
           echo "start=$START" >> "$GITHUB_OUTPUT"
           echo "end=$END" >> "$GITHUB_OUTPUT"
           echo "Chunk ${{ matrix.chunk }}: frames $START-$END"
