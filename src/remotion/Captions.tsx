@@ -17,12 +17,37 @@ export const useCaptionFont = () => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const h = delayRender("caption font");
-    const face = new FontFace(FONT, `url(${staticFile("fonts/Poppins-Bold.ttf")})`);
-    face.load().then((f) => {
-      (document.fonts as unknown as { add: (f: FontFace) => void }).add(f);
+    let done = false;
+    // Never let a missing or slow font hang the render: fall back to system sans-serif.
+    const finish = () => {
+      if (done) return;
+      done = true;
       setReady(true);
       continueRender(h);
-    });
+    };
+    const fallbackTimer = setTimeout(() => {
+      console.warn("[captions] font load timed out, using system sans-serif");
+      finish();
+    }, 8000);
+    if (typeof FontFace === "undefined" || typeof document === "undefined" || !document.fonts) {
+      clearTimeout(fallbackTimer);
+      finish();
+      return () => clearTimeout(fallbackTimer);
+    }
+    const face = new FontFace(FONT, `url(${staticFile("fonts/Poppins-Bold.ttf")})`);
+    face
+      .load()
+      .then((f) => {
+        (document.fonts as unknown as { add: (f: FontFace) => void }).add(f);
+        clearTimeout(fallbackTimer);
+        finish();
+      })
+      .catch((err) => {
+        console.warn("[captions] Poppins failed to load, using system sans-serif", err);
+        clearTimeout(fallbackTimer);
+        finish();
+      });
+    return () => clearTimeout(fallbackTimer);
   }, []);
   return ready;
 };
@@ -37,7 +62,7 @@ export const Captions: React.FC<{ captions: Caption[] }> = ({ captions }) => {
   const k = height / 960, size = CAPTION_TUNE.xHeight * EM_PER_XHEIGHT * k;
   const base: React.CSSProperties = {
     position: "absolute", left: 0, width, textAlign: "center", whiteSpace: "nowrap",
-    top: CAPTION_TUNE.baseline * k - ASCENT * size, fontFamily: FONT, fontSize: size, lineHeight: 1.4, fontWeight: 700,
+    top: CAPTION_TUNE.baseline * k - ASCENT * size, fontFamily: `"${FONT}", Arial, Helvetica, sans-serif`, fontSize: size, lineHeight: 1.4, fontWeight: 700,
     WebkitTextStroke: `${CAPTION_TUNE.outline * 2 * k}px #000`, paintOrder: "stroke fill", letterSpacing: 0,
   };
   const s = CAPTION_TUNE.shadow * k;
