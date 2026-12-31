@@ -1,0 +1,25 @@
+{
+ "length": 10,
+ "voices": [],
+ "fx": [
+  {"do":"wind","at":0,"len":6,"gain":0.10},
+  {"do":"birds","at":0,"len":2,"gain":0.06},
+  {"do":"cloth","at":1.98,"gain":0.12},
+  {"do":"whoosh","at":2.00,"len":0.6,"gain":0.30},
+  {"do":"cloth","at":4.75,"gain":0.14},
+  {"do":"hit","at":5.35,"gain":0.8},
+  {"do":"boom","at":5.35,"gain":0.9},
+  {"do":"ring","at":5.35,"gain":0.25,"echo":0.2},
+  {"do":"whoosh","at":5.37,"len":0.9,"gain":0.35},
+  {"do":"rumble","at":5.40,"len":1.2,"gain":0.40},
+  {"do":"step","at":6.31,"gain":0.5},
+  {"do":"whoosh","at":6.32,"len":0.6,"gain":0.4},
+  {"do":"heart","at":7.15,"gain":0.5,"dry":true},
+  {"do":"heart","at":7.75,"gain":0.6,"dry":true},
+  {"do":"boom","at":8.36,"gain":1.0},
+  {"do":"crash","at":8.36,"gain":0.4},
+  {"do":"birds","at":9.25,"len":0.7,"gain":0.08}
+ ],
+ "slow": [[6.85,8.0]],
+ "music": {"hits":[5.35,8.36],"open":0.9}
+}
